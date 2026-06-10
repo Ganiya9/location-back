@@ -1,4 +1,5 @@
 import os
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, status, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
@@ -6,18 +7,6 @@ import psycopg2
 from psycopg2 import pool
 
 load_dotenv()
-
-app = FastAPI()
-
-# ==========================================
-# CORS MIDDLEWARE
-# ==========================================
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 # ==========================================
 # DATABASE CONNECTION POOLING
@@ -32,6 +21,35 @@ try:
 except Exception as e:
     print(f"Error initializing database pool: {e}")
     db_pool = None
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """
+    Handles application startup and shutdown events cleanly.
+    Replaces the deprecated @app.on_event system.
+    """
+    # Everything before 'yield' runs on STARTUP
+    print("Backend application starting up...")
+    yield
+    # Everything after 'yield' runs on SHUTDOWN
+    if db_pool:
+        db_pool.closeall()
+        print("Database connection pool closed cleanly.")
+
+
+# Initialize FastAPI with the lifespan handler
+app = FastAPI(lifespan=lifespan)
+
+# ==========================================
+# CORS MIDDLEWARE
+# ==========================================
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 def get_db():
@@ -53,14 +71,6 @@ def get_db():
         raise e
     finally:
         db_pool.putconn(conn)  # ALWAYS return connection back to the pool
-
-
-@app.on_event("shutdown")
-def shutdown_event():
-    """Closes all open connections in the pool on app shutdown."""
-    if db_pool:
-        db_pool.closeall()
-        print("Database pool closed cleanly.")
 
 
 # ==========================================
