@@ -1,0 +1,31 @@
+# ==========================================
+# ENVIRONMENT VARIABLES & CREDENTIALS (CRITICAL)
+# ==========================================
+.env
+.env.[a-zA-Z0-9]*
+*.env
+!.env.example
+
+# ==========================================
+# VIRTUAL ENVIRONMENTS
+# ==========================================
+venv/
+.venv/
+env/
+ENV/
+Scripts/
+
+# ==========================================
+# PYTHON CACHE & COMPILED FILES
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+
+# ==========================================
+# OS SPECIFIC FILES
+# ==========================================
+.DS_Store
+Thumbs.db
